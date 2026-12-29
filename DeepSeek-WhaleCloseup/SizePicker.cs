@@ -151,11 +151,20 @@ namespace WhaleMaid {
       LabelAt(systemOnly ? "这里用鲸蓝贴贴演示大小。应用时保留现有样式。" : "预览按所选像素绘制。应用后，Windows 会按屏幕缩放显示。",23,376,612,29,body,muted);
       var foot=new Panel{Bounds=new Rectangle(0,416,660,76),BackColor=Color.FromArgb(246,249,254)};
       Controls.Add(foot);
-      foot.Controls.Add(new Label{Text=mode=="Resize" ? "仅调整当前用户的指针大小" : "应用前会备份原指针和大小",
-        Bounds=new Rectangle(23,18,335,39),Font=body,ForeColor=muted,TextAlign=ContentAlignment.MiddleLeft});
+      if(mode=="Resize"){
+        var edit=MakeButton("单项调整…",24,18,126,40);
+        edit.Name="Edit";
+        edit.DialogResult=DialogResult.Retry;
+        foot.Controls.Add(edit);
+        foot.Controls.Add(new Label{Text="或统一所有指针大小 →",
+          Bounds=new Rectangle(163,18,204,39),Font=body,ForeColor=muted,TextAlign=ContentAlignment.MiddleLeft});
+      } else {
+        foot.Controls.Add(new Label{Text="应用前会备份原指针和大小",
+          Bounds=new Rectangle(23,18,335,39),Font=body,ForeColor=muted,TextAlign=ContentAlignment.MiddleLeft});
+      }
       var cancel=MakeButton("取消",371,18,100,40);
       cancel.DialogResult=DialogResult.Cancel;
-      confirm=MakeButton(mode=="Resize" ? "应用大小":"安装并应用",481,18,155,40);
+      confirm=MakeButton(mode=="Resize" ? "统一大小":"安装并应用",481,18,155,40);
       foot.Controls.Add(cancel);
       foot.Controls.Add(confirm);
       StyleButton(confirm,true);

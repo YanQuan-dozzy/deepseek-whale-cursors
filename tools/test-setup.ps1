@@ -10,7 +10,7 @@ $code=Get-Content -Raw -LiteralPath (Join-Path $root 'Theme.ps1')
 $code=$code.Replace('[Microsoft.Win32.Registry]::CurrentUser','[SandboxHive]::CurrentUser')
 $code=$code.Replace('$env:LOCALAPPDATA','$env:WHALE_TEST_ROOT')
 $code=$code.Replace('$PSScriptRoot','$env:WHALE_TEST_PACKAGE')
-$begin=$code.IndexOf('Add-Type -TypeDefinition')
+$begin=$code.IndexOf('if (-not (''WhaleSettings'' -as [type])) {')
 $end=$code.IndexOf('$before = @(Get-WhaleState)')
 if ($begin -lt 0 -or $end -le $begin) { throw 'Unable to isolate test' }
 $code=$code.Remove($begin,$end-$begin)
@@ -37,7 +37,8 @@ $exercise=@'
                 $switch.PerformClick()
                 if (-not $preview.Dark -or $dialog.Pixels -ne $testPixels) {throw 'Custom size or background failed'}
                 $dialog.Refresh()
-                if ($testOK) { $dialog.AcceptButton.PerformClick() }
+                if ($openEditor) { $dialog.Controls.Find('Edit',$true)[0].PerformClick() }
+                elseif ($testOK) { $dialog.AcceptButton.PerformClick() }
                 else { $dialog.CancelButton.PerformClick() }
             } catch {
                 $dialog.Tag = $_.Exception.Message
@@ -47,6 +48,37 @@ $exercise=@'
 '@
 $code = $code.Replace('if ($dialog.ShowDialog()',($exercise + [Environment]::NewLine + 'if ($dialog.ShowDialog()'))
 $code = $code.Replace('$dialog.Dispose()', '$dialog.Dispose(); if ($dialog.Tag) { throw $dialog.Tag }')
+$exerciseEdit=@'
+        $editor.ShowInTaskbar=$false
+        $editor.StartPosition='Manual'
+        $editor.Location=[System.Drawing.Point]::new(-2800,-1300)
+        $editor.Opacity=0
+        $editor.Add_Shown({
+            try {
+                $ui=$editor.Controls
+                if ($ui['Roles'].Items.Count -ne 17 -or $ui['Apply'].Enabled) {throw 'Invalid initial editor state'}
+                $ui['Roles'].SelectedIndex=14
+                $ui['Style'].SelectedIndex=2
+                $ui['Pixels'].Value=36
+                $ui['Roles'].SelectedIndex=5
+                $ui['Pixels'].Value=24
+                $ui['Roles'].SelectedIndex=14
+                if ($ui['Style'].SelectedIndex -ne 2 -or $ui['Pixels'].Value -ne 36) {throw 'Lost pending edits'}
+                $ui['Undo'].PerformClick()
+                if ($model.ChangedCount -ne 1 -or $model.Items[14].Dirty -or $model.Items[5].Pixels -ne 24) {throw 'Undo affected another role'}
+                $ui['Roles'].SelectedIndex=0
+                $ui['Background'].PerformClick()
+                $editor.Refresh()
+                if ($testOK) { $ui['Apply'].PerformClick() }
+                else { $editor.CancelButton.PerformClick() }
+            } catch {
+                $editor.Tag = $_.Exception.Message
+                $editor.Close()
+            }
+        })
+'@
+$code = $code.Replace('if ($editor.ShowDialog()',($exerciseEdit + [Environment]::NewLine + 'if ($editor.ShowDialog()'))
+$code = $code.Replace('$editor.Dispose()', '$editor.Dispose(); if ($editor.Tag) { throw $editor.Tag }')
 $env:WHALE_TEST_ROOT=$work
 $env:WHALE_TEST_PACKAGE=$root
 Add-Type -TypeDefinition @'
@@ -144,7 +176,7 @@ if ($Closeup) {
     $firstRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\DeepSeek-WhaleMaid')).Path
     $first = Get-Content -Raw -LiteralPath (Join-Path $firstRoot 'Theme.ps1')
     $first = $first.Replace('[Microsoft.Win32.Registry]::CurrentUser','[SandboxHive]::CurrentUser').Replace('$env:LOCALAPPDATA','$env:WHALE_TEST_ROOT').Replace('$PSScriptRoot','$env:WHALE_TEST_FULL')
-    $begin = $first.IndexOf('Add-Type -TypeDefinition')
+    $begin = $first.IndexOf('if (-not (''WhaleSettings'' -as [type])) {')
     $end = $first.IndexOf('$before = @(Get-WhaleState)')
     if ($begin -lt 0 -or $end -le $begin) {throw 'Cannot isolate full-body test'}
     $first = $first.Remove($begin,$end-$begin)
@@ -164,6 +196,76 @@ if ($Closeup) {
     if ($original.GetValue('CursorBaseSize') -ne 32 -or $original.GetValue('') -ne 'Test User') {throw 'Original state lost'}
     Write-Host 'Two themes coexist. Closeup to full-body to original restore passed.'
 }
+$ids = @('Arrow','Help','AppStarting','Wait','Crosshair','IBeam','NWPen','No','SizeNS','SizeWE','SizeNWSE','SizeNESW','SizeAll','UpArrow','Hand','Pin','Person')
+function Read-EditorState {
+    [string[]]$paths = @($ids | ForEach-Object { [string]$original.GetValue($_) })
+    [WhaleTools.PointerSet]::new($root,$themeName,$work,$ids,$paths,$original.GetValue('CursorBaseSize'))
+}
+function Get-RolePaths { $ids | ForEach-Object { [string]$original.GetValue($_) } }
+$testOK=$false
+& $run Edit
+if ((Test-Path -LiteralPath $backup) -or (Test-Path -LiteralPath $sizeBackup)) {throw 'Editor cancellation wrote settings'}
+& $run Motion -Size 48
+$baseline = @(Get-RolePaths)
+$legacy = @(Import-Clixml -LiteralPath $backup)[0..20]
+$legacy | Export-Clixml -LiteralPath $backup
+$text = Get-Content -Raw -LiteralPath $backup
+& $run Edit -Role Hand -Style Static
+if ($original.GetValue('Hand') -notlike '*48-48.cur') {throw 'Style-only edit lost the size'}
+for ($i=0; $i -lt 17; $i++) {
+    if ($i -ne 14 -and $original.GetValue($ids[$i]) -cne $baseline[$i]) {throw 'Style edit touched a different role'}
+}
+$openEditor=$true
+$testOK=$true
+& $run Resize
+$openEditor=$false
+if ($original.GetValue('IBeam') -notlike '*24-48.cur' -or $original.GetValue('Hand') -notlike '*48-48.cur') {throw 'Resize shortcut or editor failed'}
+& $run Edit -Role Arrow -Size 64
+$view=Read-EditorState
+for ($i=0; $i -lt 17; $i++) {
+    $expected=if ($i -eq 0) {64} elseif ($i -eq 5) {24} else {48}
+    if ($view.Items[$i].Pixels -ne $expected) {throw "Incorrect independent size for $($ids[$i])"}
+}
+if ($original.GetValue('Arrow') -notlike '*64-64.ani' -or $original.GetValue('Hand') -notlike '*48-64.cur') {throw 'Size-only edit changed style'}
+# Check the actual 48 px pixels and hotspot in the 64 px file, not just its name.
+$hand=[IO.File]::ReadAllBytes($original.GetValue('Hand'))
+$srcHand=[IO.File]::ReadAllBytes((Join-Path $root 'Cursors\Hand.cur'))
+$entry=6+16*2
+$offset=[BitConverter]::ToInt32($srcHand,$entry+12)+40
+if ($hand[6] -ne 64 -or $hand[7] -ne 64 -or $srcHand[$entry] -ne 48 -or
+    [BitConverter]::ToUInt32($hand,10) -ne [BitConverter]::ToUInt32($srcHand,$entry+4)) {throw 'Cursor hotspot or canvas changed'}
+$expectedPlane=[byte[]]::new(64*64*4)
+for ($i=0;$i -lt 48;$i++) {
+    [Array]::Copy($srcHand,$offset+$i*48*4,$expectedPlane,(16+$i)*64*4,48*4)
+}
+if ([Convert]::ToBase64String($expectedPlane) -cne [Convert]::ToBase64String($hand,62,$expectedPlane.Length)) {throw 'Incorrect pixels or transparent padding'}
+$customName=$original.GetValue('')
+if ($customName -notlike '* (Custom)' -or $original.OpenSubKey('Schemes').GetValue($customName) -cne ((Get-RolePaths) -join ',')) {throw 'Invalid custom scheme'}
+$other=if ($Closeup) {'DeepSeek-WhaleMaid'} else {'DeepSeek-WhaleCloseup'}
+$file=Join-Path (Split-Path $root -Parent) "$other\Motion\Wait.ani"
+& $run Edit -Role Wait -CursorFile $file -Size 40
+$view=Read-EditorState
+if ($view.Items[3].Pixels -ne 40 -or (Get-FileHash $view.Items[3].Initial.Path).Hash -ne (Get-FileHash $file).Hash) {throw 'File import lost the original'}
+$ani=[IO.File]::ReadAllBytes($original.GetValue('Wait'))
+$sourceAni=[IO.File]::ReadAllBytes($file)
+$ratesEnd=64+[BitConverter]::ToInt32($sourceAni,60)
+if ([Convert]::ToBase64String($ani,8,$ratesEnd-8) -cne [Convert]::ToBase64String($sourceAni,8,$ratesEnd-8)) {throw 'Animation timing changed'}
+$snapshot = (Get-RolePaths) -join ','
+try { & $run Edit -Role IBeam -Style Motion; throw 'Unsupported motion accepted' } catch {
+    if ($_.Exception.InnerException -isnot [ArgumentException]) {throw}
+}
+[WhaleSettings]::FailOnce=$true
+try { & $run Edit -Role Arrow -Size 80; throw 'Expected refresh error' } catch {
+    if ($_.Exception.Message -notlike '*could not refresh*') {throw}
+}
+if (((Get-RolePaths) -join ',') -cne $snapshot -or $original.GetValue('CursorBaseSize') -ne 64) {throw 'Mixed scheme rollback failed'}
+& $run Resize -Size 56
+$view=Read-EditorState
+if (@($view.Items | Where-Object {$_.Pixels -ne 56}).Count -or $original.GetValue('Wait') -notlike '*56-56.ani') {throw 'Uniform resize lost a style or size'}
+if ($text -cne (Get-Content -Raw -LiteralPath $backup)) {throw 'Legacy backup overwritten'}
+& $run Restore
+if ($original.GetValue('CursorBaseSize') -ne 32 -or $original.GetValue('') -ne 'Test User' -or $original.OpenSubKey('Schemes').GetValueNames().Count) {throw 'Legacy restore failed'}
+Write-Host 'Independent styles, sizes, GUI, undo, import, rollback, uniform resize and legacy restore passed.'
 $testRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'cache'))
 $target = (Resolve-Path -LiteralPath $work).Path
 if ((Split-Path -Parent $target) -eq $testRoot -and (Split-Path -Leaf $target) -match '^test-[a-f0-9]{32}$') {

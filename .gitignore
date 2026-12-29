@@ -26,12 +26,13 @@
 .DS_Store
 Thumbs.db
 
-# Allow only the two packaged themes' rendered images and cursor binaries.
+# Allow the editor screenshot and the two themes' finished previews and cursors.
 *.png
 *.gif
 *.cur
 *.ani
 *.html
+!/PointerEditor.png
 !/DeepSeek-WhaleMaid/HD/*.png
 !/DeepSeek-WhaleCloseup/HD/*.png
 !/DeepSeek-WhaleMaid/Cursors/*.cur

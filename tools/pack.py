@@ -9,12 +9,12 @@ out=src.parent/'dist'
 out.mkdir(exist_ok=True)
 archive=out/(theme.name+'.zip')
 files = sorted(p for p in theme.rglob('*') if p.is_file())
-assert len(files)==48, 'Unexpected installation directory contents'
+assert len(files)==50, 'Unexpected installation directory contents'
 with zipfile.ZipFile(archive,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=8) as z:
     for p in files:
         z.write(p,p.relative_to(theme.parent).as_posix())
-    for notice in ['LICENSE','ARTWORK.md']:
-        z.write(src.parent/notice,notice)
+    for extra in ['LICENSE','ARTWORK.md','PointerEditor.png']:
+        z.write(src.parent/extra,extra)
 with tempfile.TemporaryDirectory(dir=out,prefix='解压 测试 ') as tmp:
     with zipfile.ZipFile(archive) as z:
         assert z.testzip() is None
