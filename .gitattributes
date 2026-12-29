@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.txt text eol=crlf
+*.png binary
+*.gif binary
+*.cur binary
+*.ani binary
+Preview.html text eol=lf -diff

@@ -1,0 +1,19 @@
+[
+  {"id":"Arrow","title":"正常选择","x":3,"y":3,"rates":[135,5,6,7,6,5,5,5,5,6,7,7]},
+  {"id":"Help","title":"帮助选择","x":3,"y":3,"rates":[0]},
+  {"id":"AppStarting","title":"后台运行","x":3,"y":3,"rates":[5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5]},
+  {"id":"Wait","title":"忙碌","x":32,"y":32,"rates":[4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4]},
+  {"id":"Crosshair","title":"精确选择","x":32,"y":32,"rates":[0]},
+  {"id":"IBeam","title":"文本选择","x":32,"y":32,"rates":[0]},
+  {"id":"NWPen","title":"手写","x":3,"y":60,"rates":[0]},
+  {"id":"No","title":"不可用","x":16,"y":19,"rates":[0]},
+  {"id":"SizeNS","title":"垂直调整","x":16,"y":32,"rates":[0]},
+  {"id":"SizeWE","title":"水平调整","x":32,"y":48,"rates":[0]},
+  {"id":"SizeNWSE","title":"对角调整 ↘","x":32,"y":32,"rates":[0]},
+  {"id":"SizeNESW","title":"对角调整 ↗","x":32,"y":32,"rates":[0]},
+  {"id":"SizeAll","title":"移动","x":32,"y":32,"rates":[0]},
+  {"id":"UpArrow","title":"候选选择","x":18,"y":3,"rates":[0]},
+  {"id":"Hand","title":"链接选择","x":12.5,"y":3,"rates":[108,4,5,6,7,6,5,5,5,6,7,8]},
+  {"id":"Pin","title":"位置选择","x":15,"y":39,"rates":[0]},
+  {"id":"Person","title":"个人选择","x":3,"y":3,"rates":[0]}
+]
