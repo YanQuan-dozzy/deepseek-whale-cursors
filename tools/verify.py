@@ -7,7 +7,11 @@ from pathlib import Path
 
 base = Path(__file__).resolve().parent
 dest = Path(sys.argv[1]).resolve() if len(sys.argv)>1 else base.parent / 'DeepSeek-WhaleMaid'
-profile = 'closeup' if dest.name in ('DeepSeek-WhaleCloseup','closeup') else 'maid'
+themes = json.loads((base.parent / 'themes.json').read_text(encoding='utf8'))
+profiles = {name: t['profile'] for name, t in themes.items()}
+profile = profiles.get(dest.name, dest.name)
+if profile not in profiles.values():
+    raise SystemExit(f'Unknown theme or build profile: {dest.name}')
 roles = json.loads((base.parent / 'profiles' / (profile+'.json')).read_text(encoding='utf8'))
 for role in roles:
     role['sizes']=[32,40,48,56,64,80,96,128]

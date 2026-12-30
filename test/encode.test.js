@@ -30,17 +30,26 @@ test('hotspot scaling and icon offsets for a multi-resolution CUR', () => {
   assert.throws(()=>ani([cur],[0]),RangeError);
 });
 
-for (const [profile,folder] of [['maid','DeepSeek-WhaleMaid'],['closeup','DeepSeek-WhaleCloseup']]) {
-  test(profile+' ships 17 roles, four animations and a complete local preview',()=>{
+const themes = require('../themes.json');
+for (const [folder,{profile,title}] of Object.entries(themes)) {
+  test(folder+' ships 17 roles, four animations and a complete local preview',()=>{
     const roles = require('../profiles/'+profile+'.json');
     const dir = path.resolve(__dirname,'..',folder);
     const page = fs.readFileSync(path.join(dir,'Preview.html'),'utf8');
     const model = JSON.parse(page.match(/^const roles=(.*);$/m)[1]);
+    assert.equal(model.length,17);
+    assert.ok(page.includes(title));
+    const hero=page.match(/<img class="girl"[^>]*base64,([^"]+)"/)[1];
+    assert.ok(['Arrow','Hand'].some(name=>fs.readFileSync(path.join(dir,'HD',name+'.png')).toString('base64')===hero),
+      'Use a finished cursor in the preview header');
+    assert.equal(fs.readdirSync(path.join(dir,'Cursors')).length,17);
+    assert.equal(fs.readdirSync(path.join(dir,'Motion')).length,4);
+    assert.equal(fs.readdirSync(path.join(dir,'HD')).length,17);
     assert.equal(new Set(roles.map(r=>r.id)).size,17);
     assert.equal(roles.filter(r=>r.rates.length>1).length,4);
     for (const r of roles) {
       const view = model.find(row=>row.id===r.id);
-      assert.deepEqual(view.rates,r.rates);
+      assert.deepEqual([view.x,view.y,view.rates],[r.x,r.y,r.rates]);
       assert.equal(view.frames.length,r.rates.length);
       const cur = fs.readFileSync(path.join(dir,'Cursors',r.id+'.cur'));
       assert.equal(cur.readUInt16LE(4),8);
@@ -56,5 +65,17 @@ for (const [profile,folder] of [['maid','DeepSeek-WhaleMaid'],['closeup','DeepSe
       assert.equal(aniFile.readUInt32LE(24),r.rates.length);
       r.rates.forEach((v,j)=>assert.equal(aniFile.readUInt32LE(64+j*4),v));
     }
+  });
+}
+
+for (const gallery of new Set(Object.values(themes).map(t=>t.gallery).filter(Boolean))) {
+  test(gallery+' links only to its own offline themes',()=>{
+    const html=fs.readFileSync(path.resolve(__dirname,'..',gallery+'.html'),'utf8');
+    const folders=Object.keys(themes).filter(name=>themes[name].gallery===gallery);
+    const pages=[...html.matchAll(/<a href="\.\/([\w-]+)\/Preview\.html"/g)].map(m=>m[1]);
+    assert.deepEqual(pages,folders);
+    const thumbs=[...html.matchAll(/<img [^>]*src="\.\/([^"]+)"/g)];
+    assert.equal(thumbs.length,folders.length*4);
+    for (const [,file] of thumbs) assert.ok(fs.existsSync(path.resolve(__dirname,'..',file)),file);
   });
 }

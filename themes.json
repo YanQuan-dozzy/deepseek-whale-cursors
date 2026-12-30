@@ -1,0 +1,14 @@
+{
+  "DeepSeek-WhaleCloseup": {"profile":"closeup","title":"鲸蓝贴贴"},
+  "DeepSeek-WhaleMaid": {"profile":"maid","title":"鲸蓝茶会"},
+  "GPT-DragonCloseup": {"profile":"ai-closeup","title":"霜羽低语","gallery":"AI-Gijinka"},
+  "GPT-DragonFull": {"profile":"ai-full","title":"云端白龙","gallery":"AI-Gijinka"},
+  "Grok-CrownCloseup": {"profile":"ai-closeup","title":"绯月坏笑","gallery":"AI-Gijinka"},
+  "Grok-CrownFull": {"profile":"ai-full","title":"夜幕加冕","gallery":"AI-Gijinka"},
+  "Gemini-StarCloseup": {"profile":"ai-closeup","title":"星眸眨眨","gallery":"AI-Gijinka"},
+  "Gemini-StarFull": {"profile":"ai-full","title":"踏星猫步","gallery":"AI-Gijinka"},
+  "Qwen-SilkCloseup": {"profile":"ai-closeup","title":"扇底藏春","gallery":"AI-Gijinka-Vol2"},
+  "Qwen-SilkFull": {"profile":"ai-full","title":"青瓷流韵","gallery":"AI-Gijinka-Vol2"},
+  "MiniMax-StudioCloseup": {"profile":"ai-closeup","title":"海螺听音","gallery":"AI-Gijinka-Vol2"},
+  "MiniMax-StudioFull": {"profile":"ai-full","title":"片场开拍","gallery":"AI-Gijinka-Vol2"}
+}

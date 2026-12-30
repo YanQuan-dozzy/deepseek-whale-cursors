@@ -1,8 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Exercise the installer with a memory-only registry substitute, no desktop refresh.
-param([switch]$Closeup)
+param([switch]$Closeup, [string]$Theme)
 $ErrorActionPreference = 'Stop'
 $themeName = if ($Closeup) { 'DeepSeek-WhaleCloseup' } else { 'DeepSeek-WhaleMaid' }
+$catalog = Get-Content -Encoding UTF8 -Raw -LiteralPath (Join-Path $PSScriptRoot '..\themes.json') | ConvertFrom-Json
+if ($Theme) {
+    if ($Closeup -or $Theme -cnotin $catalog.PSObject.Properties.Name) { throw 'Use a theme name from themes.json or -Closeup.' }
+    $themeName = $Theme
+    $Closeup = $themeName -eq 'DeepSeek-WhaleCloseup'
+}
 $root = (Resolve-Path -LiteralPath (Join-Path (Split-Path $PSScriptRoot -Parent) $themeName)).Path
 $work = Join-Path $PSScriptRoot ('cache\test-' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($work)
@@ -207,6 +213,17 @@ $testOK=$false
 if ((Test-Path -LiteralPath $backup) -or (Test-Path -LiteralPath $sizeBackup)) {throw 'Editor cancellation wrote settings'}
 & $run Motion -Size 48
 $baseline = @(Get-RolePaths)
+# Each generation of the editor can discover a different set of sibling themes.
+$gallery = $catalog.$themeName.gallery
+$expected = @($catalog.PSObject.Properties | Where-Object {
+    if ($gallery -eq 'AI-Gijinka-Vol2') { $_.Value.gallery }
+    else { $_.Value.gallery -eq $gallery }
+} | ForEach-Object { $_.Name })
+$editorState = Read-EditorState
+$options = @($editorState.Items[0].Options | Where-Object { $_.Family -ne 'System' -and $_.Path -like '*.ani' })
+$discovered = @($options | ForEach-Object { Split-Path -Leaf (Split-Path -Parent (Split-Path -Parent $_.Path)) })
+if (Compare-Object $expected $discovered) { throw "Incorrect theme list for $themeName" }
+Write-Host "Editor found $($discovered.Count) themes for $themeName."
 $legacy = @(Import-Clixml -LiteralPath $backup)[0..20]
 $legacy | Export-Clixml -LiteralPath $backup
 $text = Get-Content -Raw -LiteralPath $backup

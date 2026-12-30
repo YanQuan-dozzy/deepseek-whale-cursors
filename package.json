@@ -1,7 +1,7 @@
 {
   "name": "deepseek-whale-cursors",
-  "version": "1.0.0",
-  "description": "Windows cursor compiler and installers for two unofficial DeepSeek whale maid themes",
+  "version": "1.1.0",
+  "description": "12 Windows cursor themes and a multi-size CUR/ANI compiler for DeepSeek, GPT, Grok, Gemini, Qwen and MiniMax",
   "private": true,
   "license": "GPL-3.0-only",
   "engines": { "node": ">=22.12.0" },

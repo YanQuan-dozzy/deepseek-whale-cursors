@@ -30,8 +30,9 @@ async function render(filename, role) {
 
 async function main() {
   const [profile, directory] = process.argv.slice(2);
-  if (!['maid', 'closeup'].includes(profile) || !directory) {
-    throw new Error('Usage: npm run build -- <maid|closeup> <input-directory>');
+  const profiles = new Set(Object.values(require('../themes.json')).map(t => t.profile));
+  if (!profiles.has(profile) || !directory) {
+    throw new Error('Usage: npm run build -- <' + [...profiles].join('|') + '> <input-directory>');
   }
   const roles = require('../profiles/' + profile + '.json');
   const output = path.resolve(__dirname, '../dist', profile);
